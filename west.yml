@@ -6,10 +6,13 @@
 #
 # Typical use from a fresh directory:
 #
-#   git clone --recurse-submodules https://github.com/<you>/loco-pico.git app
+#   git clone https://github.com/coderlevelup/loco-pico.git app
 #   west init -l app
 #   west update
 #   west build -b rpi_pico app
+#
+# Pico-ROS and Micro-CDR are west projects below, so "west update" fetches them
+# alongside Zephyr and zenoh-pico. There are no git submodules to initialise.
 #
 # The "self: path: app" below declares that the manifest repository sits in a
 # directory named "app" inside the workspace, which is what makes
@@ -44,6 +47,23 @@ manifest:
       remote: eclipse-zenoh
       revision: 1.6.2
       path: modules/lib/zenoh-pico
+
+    # Pico-ROS and its CDR serialiser. These are plain west projects, not Zephyr
+    # modules: the application compiles them from CMakeLists.txt, so they are
+    # fetched here instead of being vendored as git submodules.
+    #
+    # West does not fetch a project's own submodules unless asked, so Pico-ROS's
+    # nested "zenoh-pico" (which is only reachable over SSH) is never touched.
+    # Both revisions are the commits the app is developed against.
+    - name: picoros
+      url: https://github.com/Pico-ROS/Pico-ROS-software.git
+      revision: b739fc713da2ee1caa3d1c278c5ed9cc1702eaa2
+      path: modules/lib/picoros
+
+    - name: micro-cdr
+      url: https://github.com/eProsima/Micro-CDR.git
+      revision: 5a198fca92fba1819a04a7a6b9da5b2cbab008fd
+      path: modules/lib/micro-cdr
 
   self:
     path: app

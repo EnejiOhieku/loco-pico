@@ -42,13 +42,22 @@ src/led_status.[ch]                board-agnostic status LED (GPIO or LED strip)
 usb/usbd_net.[ch]                  USB CDC-ECM bring-up (vendored, attributed)
 boards/rpi_pico.overlay            RP2040 CDC-ECM devicetree node
 boards/esp32s3_devkitc_*           ESP32-S3 WS2812 overlay + conf
-thirdparty/Pico-ROS/               pinned submodule (sources + common types)
-thirdparty/Micro-CDR/              pinned submodule
 thirdparty/compat/                 zenoh-pico 1.6.2 compatibility shims
 ```
 
+The only code that lives in this repository is the application itself. All
+third-party sources are west projects declared in `west.yml` and fetched into the
+workspace by `west update`:
+
+| Project | Workspace path | Revision |
+| --- | --- | --- |
+| `zephyr` | `zephyr/` | v4.4.2 |
+| `zenoh-pico` | `modules/lib/zenoh-pico/` | 1.6.2 |
+| `picoros` (Pico-ROS) | `modules/lib/picoros/` | `b739fc7` |
+| `micro-cdr` (Micro-CDR) | `modules/lib/micro-cdr/` | `5a198fc` |
+
 The message type table is Pico-ROS's generated common type set
-(`thirdparty/Pico-ROS/examples/example_types.h`). It is produced from the ROS
+(`modules/lib/picoros/examples/example_types.h`). It is produced from the ROS
 IDL definitions of `rcl_interfaces`, `common_interfaces`,
 `example_interfaces` and `unique_identifier_msgs` by Pico-ROS's
 `tools/type-gen`, so the app can publish or subscribe any of those common
@@ -64,9 +73,14 @@ types out of the box.
 - Host: ROS 2 with `rmw_zenoh_cpp` and a Zenoh router (`rmw_zenohd` or
   `zenohd`).
 
-Pico-ROS's own nested submodules are intentionally not fetched: the build uses
-the workspace `zenoh-pico` project from `west.yml` and the separately pinned
-Micro-CDR submodule.
+This repository has no git submodules: Pico-ROS, Micro-CDR, zenoh-pico and
+Zephyr are all west projects, so a plain `git clone` gets the app and a single
+`west update` fetches every dependency. Pico-ROS's own nested submodules stay
+unfetched (the build uses the workspace `zenoh-pico` project from `west.yml`
+and the pinned Micro-CDR project). If you do clone with
+`--recurse-submodules`, git reaches for Pico-ROS's nested
+`git@github.com:g4sp3r/zenoh-pico.git`, which needs a GitHub SSH key and fails
+with `Permission denied (publickey)`.
 
 ## Get the workspace
 
@@ -77,7 +91,7 @@ below).
 
 ```sh
 mkdir loco-ws && cd loco-ws
-git clone --recurse-submodules <repository-url> app
+git clone https://github.com/coderlevelup/loco-pico.git app
 west init -l app
 west update
 ```
@@ -86,17 +100,21 @@ If you already have a west workspace and just cloned the app into it, set the
 manifest path instead of running `west init`:
 
 ```sh
-git clone --recurse-submodules <repository-url> app
+git clone https://github.com/coderlevelup/loco-pico.git app
 west config manifest.path app
 west update
 ```
 
-`west update` fetches Zephyr v4.4.2, its imported modules, and zenoh-pico 1.6.2
-into `modules/lib/zenoh-pico`. If you cloned without `--recurse-submodules`,
-fetch the vendored sources before building:
+That is the whole setup. `west update` fetches Zephyr v4.4.2, its imported
+modules, and the three libraries the app compiles (`zenoh-pico`, `picoros`,
+`micro-cdr`) from the manifest. Nothing else needs fetching before `west build`,
+and no SSH key or submodule step is involved.
+
+Check what the workspace holds at any time with `west list`:
 
 ```sh
-git -C app submodule update --init thirdparty/Pico-ROS thirdparty/Micro-CDR
+west list                     # every project, its path and revision
+west manifest --freeze        # pin every revision, e.g. for a lock file
 ```
 
 ## Build
