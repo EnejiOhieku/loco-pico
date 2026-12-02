@@ -28,18 +28,17 @@ manifest:
   defaults:
     remote: zephyrproject-rtos
 
-  group-filter:
-    - -babblesim
-    - -optional
-    - -testing
-
   projects:
-    # Zephyr itself. "import: true" pulls in Zephyr's default module set (HALs,
-    # CMSIS, picolibc, ...), which is what lets the RP2040 and ESP32-S3 builds
-    # work without listing every module by hand.
+    # Zephyr itself. The allowlist covers every board this app supports:
+    # RP2040/RP2350 (Pico, XIAO RP2350) and ESP32-S3 (DevKitC).
     - name: zephyr
       revision: v4.4.2
-      import: true
+      import:
+        name-allowlist:
+          - hal_rpi_pico
+          - hal_espressif
+          - cmsis
+          - cmsis_6
 
     # The Zenoh implementation Pico-ROS speaks on the wire. It ships its own
     # Zephyr module (zephyr/module.yml), so this single project is enough.
