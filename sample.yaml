@@ -1,0 +1,13 @@
+sample:
+  name: loco-pico
+
+common:
+  build_only: true
+  tags: loco_pico
+
+tests:
+  sample.loco_pico.build:
+    platform_allow:
+      - rpi_pico
+      - xiao_rp2350/rp2350a/m33
+      - esp32s3_devkitc/esp32s3/procpu

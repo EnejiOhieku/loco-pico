@@ -1,0 +1,8 @@
+.git
+.github
+boards
+src
+usb
+thirdparty
+build-*
+twister-out

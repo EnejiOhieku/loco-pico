@@ -76,11 +76,12 @@ set_source_files_properties(
 
 # ---------------------------------------------------------------------------
 # Pico-ROS is built against a newer zenoh-pico, but the workspace ships 1.6.2.
-# Enable the unstable liveliness API it needs and match the rmw_zenohd lease
-# timing so the router keeps the session alive.
+# Enable the unstable liveliness API it needs.
+#
+# Do not pass Z_TRANSPORT_LEASE or Z_TRANSPORT_LEASE_EXPIRE_FACTOR here: the
+# 1.6.2 config.h sets both unconditionally, so a -D is redefined away (and
+# fails -Werror builds). Take the library defaults.
 # ---------------------------------------------------------------------------
 zephyr_compile_definitions(
   Z_FEATURE_UNSTABLE_API=1
-  Z_TRANSPORT_LEASE=60000
-  Z_TRANSPORT_LEASE_EXPIRE_FACTOR=2
 )

@@ -38,7 +38,9 @@ CMakeLists.txt                     app + Pico-ROS/Micro-CDR build integration
 Kconfig                            application Kconfig root (sources Zephyr)
 prj.conf                           base configuration (USB CDC-ECM is always on)
 west.yml                           west manifest (makes this a forest app)
-.github/workflows/build.yml        CI build for every target
+sample.yaml                        twister test case for the supported boards
+docker/Dockerfile                  builder image (toolchain, west, twister)
+.github/workflows/build.yml        CI: build the image, run twister
 src/main.c                         blink + Zenoh publish loop
 src/led_status.[ch]                board-agnostic status LED (GPIO or LED strip)
 usb/usbd_net.[ch]                  USB CDC-ECM bring-up (vendored, attributed)
@@ -133,7 +135,20 @@ west build -b xiao_rp2350/rp2350a/m33 -d build-xiao app
 west build -b esp32s3_devkitc/esp32s3/procpu -d build-esp32s3 app
 ```
 
-Every target in the table above builds in CI on push and pull request
+Every target in the table above also builds through twister, using the builder
+image so the result never depends on the host toolchain:
+
+```sh
+docker build -f docker/Dockerfile -t loco-pico-builder .
+docker run --rm -v "$PWD:/work" -w /work loco-pico-builder bash -c '
+  west init -l app
+  west update
+  ./zephyr/scripts/twister --build-only -T app -O twister-out \
+    -p rpi_pico -p xiao_rp2350/rp2350a/m33 \
+    -p esp32s3_devkitc/esp32s3/procpu'
+```
+
+That is what CI runs on push and pull request
 (`.github/workflows/build.yml`); enable Actions on your fork to use it.
 
 Pass `--pristine` to force a clean build, and set
