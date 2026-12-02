@@ -6,12 +6,29 @@ cmake_minimum_required(VERSION 3.20.0)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(loco_pico)
 
-# ---------------------------------------------------------------------------
-# Vendored third-party sources: Pico-ROS, Micro-CDR and the zenoh-pico 1.6.2
-# compatibility shim.
-# ---------------------------------------------------------------------------
-set(PICOROS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/Pico-ROS)
-set(MICROCDR_DIR ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/Micro-CDR)
+# Pico-ROS and Micro-CDR are west projects (see west.yml), so they live in the
+# west workspace next to zenoh-pico rather than inside this repository. Zephyr
+# exports the workspace root as WEST_TOPDIR; it is empty only when building
+# outside west, which this app does not support.
+if(NOT WEST_TOPDIR)
+  message(FATAL_ERROR
+    "loco-pico must be built from a west workspace.\n"
+    "From the workspace root run 'west update', then 'west build -b rpi_pico app'."
+  )
+endif()
+
+foreach(dep picoros micro-cdr)
+  if(NOT EXISTS ${WEST_TOPDIR}/modules/lib/${dep})
+    message(FATAL_ERROR
+      "${dep} is missing from ${WEST_TOPDIR}/modules/lib/${dep}.\n"
+      "This app needs a workspace created from its own west.yml; run 'west update'\n"
+      "from that workspace root to fetch the projects the manifest declares."
+    )
+  endif()
+endforeach()
+
+set(PICOROS_DIR ${WEST_TOPDIR}/modules/lib/picoros)
+set(MICROCDR_DIR ${WEST_TOPDIR}/modules/lib/micro-cdr)
 set(COMPAT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/compat)
 
 target_sources(app PRIVATE
@@ -51,7 +68,7 @@ target_compile_definitions(app PRIVATE
 
 # Force the compatibility declarations into Pico-ROS sources so its calls to
 # zp_read_task_is_running()/zp_lease_task_is_running() resolve against the
-# shim without patching the submodule.
+# shim without patching the upstream project.
 set_source_files_properties(
   ${PICOROS_DIR}/src/picoros.c
   PROPERTIES COMPILE_OPTIONS "-include;${COMPAT_DIR}/picoros_compat.h"
