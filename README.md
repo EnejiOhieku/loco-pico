@@ -20,6 +20,7 @@ built without a separate application project.
 | Board | `west build -b` | Suggested build dir | Onboard LED |
 | --- | --- | --- | --- |
 | Raspberry Pi Pico (RP2040) | `rpi_pico` | `build-pico` | GPIO25 (`led0`) |
+| Seeed XIAO RP2350 | `xiao_rp2350/rp2350a/m33` | `build-xiao` | GPIO25 (`led0`) |
 | ESP32-S3-DevKitC-1 | `esp32s3_devkitc/esp32s3/procpu` | `build-esp32s3` | WS2812 RGB over SPI3 (GPIO48) |
 
 ## Behaviour
@@ -37,10 +38,12 @@ CMakeLists.txt                     app + Pico-ROS/Micro-CDR build integration
 Kconfig                            application Kconfig root (sources Zephyr)
 prj.conf                           base configuration (USB CDC-ECM is always on)
 west.yml                           west manifest (makes this a forest app)
+.github/workflows/build.yml        CI build for every target
 src/main.c                         blink + Zenoh publish loop
 src/led_status.[ch]                board-agnostic status LED (GPIO or LED strip)
 usb/usbd_net.[ch]                  USB CDC-ECM bring-up (vendored, attributed)
 boards/rpi_pico.overlay            RP2040 CDC-ECM devicetree node
+boards/xiao_rp2350_*               XIAO RP2350 CDC-ECM devicetree node
 boards/esp32s3_devkitc_*           ESP32-S3 WS2812 overlay + conf
 thirdparty/compat/                 zenoh-pico 1.6.2 compatibility shims
 ```
@@ -105,10 +108,11 @@ west config manifest.path app
 west update
 ```
 
-That is the whole setup. `west update` fetches Zephyr v4.4.2, its imported
-modules, and the three libraries the app compiles (`zenoh-pico`, `picoros`,
-`micro-cdr`) from the manifest. Nothing else needs fetching before `west build`,
-and no SSH key or submodule step is involved.
+That is the whole setup. `west update` fetches Zephyr v4.4.2 with only the
+modules the targets need (`hal_rpi_pico`, `hal_espressif`, `cmsis`, `cmsis_6`),
+plus the three libraries the app compiles (`zenoh-pico`, `picoros`,
+`micro-cdr`). Nothing else needs fetching before `west build`, and no SSH key or
+submodule step is involved.
 
 Check what the workspace holds at any time with `west list`:
 
@@ -125,8 +129,12 @@ From the workspace root:
 source venv/bin/activate          # puts esptool on PATH for the ESP32-S3
 
 west build -b rpi_pico -d build-pico app
+west build -b xiao_rp2350/rp2350a/m33 -d build-xiao app
 west build -b esp32s3_devkitc/esp32s3/procpu -d build-esp32s3 app
 ```
+
+Every target in the table above builds in CI on push and pull request
+(`.github/workflows/build.yml`); enable Actions on your fork to use it.
 
 Pass `--pristine` to force a clean build, and set
 `ZEPHYR_SDK_INSTALL_DIR` if the SDK is not found automatically.
