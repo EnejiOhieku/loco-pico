@@ -18,8 +18,8 @@ jobs:
       - name: Build builder image
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: docker/Dockerfile
+          context: app
+          file: app/docker/Dockerfile
           load: true
           tags: loco-pico-builder
           cache-from: type=gha
