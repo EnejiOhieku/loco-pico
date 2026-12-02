@@ -8,49 +8,45 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - board: rpi_pico
-            dir: build-pico
-          - board: xiao_rp2350/rp2350a/m33
-            dir: build-xiao
-          - board: esp32s3_devkitc/esp32s3/procpu
-            dir: build-esp32s3
     steps:
       - uses: actions/checkout@v5
         with:
           path: app
 
-      - name: Install build dependencies
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build builder image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          tags: loco-pico-builder
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Twister
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            cmake device-tree-compiler file gcc gperf libmagic1 make \
-            ninja-build python3-dev python3-venv xz-utils
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -v "$PWD:/work" \
+            -w /work \
+            loco-pico-builder \
+            bash -c '
+              west init -l app
+              west update --narrow -o=--filter=blob:none
+              ./zephyr/scripts/twister --build-only -T app -O twister-out \
+                --inline-logs -v \
+                -p rpi_pico \
+                -p xiao_rp2350/rp2350a/m33 \
+                -p esp32s3_devkitc/esp32s3/procpu
+            '
 
-      - name: Install west
-        run: |
-          python3 -m venv .venv
-          .venv/bin/pip install west
-          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-
-      - name: Init workspace
-        run: |
-          west init -l app
-          west update --narrow -o=--filter=blob:none
-
-      - name: Install Zephyr Python requirements
-        run: pip install -r zephyr/scripts/requirements-base.txt "esptool>=5.0.2"
-
-      - name: Install Zephyr SDK
-        run: |
-          wget -q https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.0/zephyr-sdk-1.0.0_linux-x86_64_minimal.tar.xz
-          tar xf zephyr-sdk-1.0.0_linux-x86_64_minimal.tar.xz
-          ./zephyr-sdk-1.0.0/setup.sh -t arm-zephyr-eabi -t xtensa-espressif_esp32s3_zephyr-elf -h -c
-
-      - name: Build
-        env:
-          ZEPHYR_SDK_INSTALL_DIR: ${{ github.workspace }}/zephyr-sdk-1.0.0
-        run: west build -b '${{ matrix.board }}' -d ${{ matrix.dir }} app
+      - name: Upload twister output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: twister-out
+          path: twister-out
+          retention-days: 7
