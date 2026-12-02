@@ -14,9 +14,10 @@ RUN python3 -m venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
 
 RUN pip install --no-cache-dir \
-    "esptool>=5.0.2" PyYAML anytree canopen intelhex jsonschema packaging \
-    patool psutil pyelftools pykwalify pylink-square pyserial \
-    "requests>=2.32.4" "reuse>=6.0.0" semver "tqdm>=4.67.1" west
+    "esptool>=5.0.2" PyYAML anytree canopen colorama intelhex jsonschema \
+    junitparser natsort packaging patool ply psutil pyelftools pykwalify \
+    pylink-square pyserial pytest python-dotenv \
+    "requests>=2.32.4" "reuse>=6.0.0" semver tabulate "tqdm>=4.67.1" west
 
 RUN wget -q https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${ZEPHYR_SDK_VERSION}/zephyr-sdk-${ZEPHYR_SDK_VERSION}_linux-x86_64_minimal.tar.xz \
     && tar xf zephyr-sdk-${ZEPHYR_SDK_VERSION}_linux-x86_64_minimal.tar.xz -C /opt \
